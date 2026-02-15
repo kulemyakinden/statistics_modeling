@@ -5,6 +5,10 @@ Example: Hypothesis Testing Demonstrations
 This script shows various statistical tests and their interpretations.
 """
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from statlab import DistributionGenerator, StatisticalTests, InteractivePlots
 import numpy as np
 

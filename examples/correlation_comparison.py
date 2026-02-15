@@ -6,6 +6,10 @@ This script demonstrates how outliers affect different correlation methods.
 We generate data on y = x + noise with 5% of outliers on y = -x.
 """
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from statlab import DistributionGenerator, StatisticalTests, InteractivePlots
 
 # Initialize components
@@ -13,7 +17,7 @@ gen = DistributionGenerator(seed=42)
 tests = StatisticalTests()
 plots = InteractivePlots(theme="dark")
 
-# Generate data: y = x + noise with 5% outliers on y = -x
+# Generate data: y = x + noise with 5% outliers
 print("=" * 60)
 print("CORRELATION COMPARISON: Effect of Outliers")
 print("=" * 60)
@@ -24,8 +28,7 @@ data = gen.linear_with_outliers(
     intercept=0.0,
     noise_std=0.5,
     outlier_fraction=0.05,  # 5% outliers
-    outlier_slope=-1.0,     # Outliers on y = -x
-    outlier_intercept=0.0
+    outlier_strength=50     # 1-100: how far outliers deviate (50 = perpendicular)
 )
 
 print(f"\nData: {data.description}")

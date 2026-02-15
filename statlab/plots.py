@@ -287,25 +287,35 @@ class InteractivePlots:
             x=[m.capitalize() for m in methods],
             y=coefficients,
             marker_color=colors[:len(methods)],
-            text=[f'{c:.4f}' for c in coefficients],
-            textposition='outside',
-            textfont=dict(size=14, color=self.text_color),
             name='Correlation',
             showlegend=False,
             hovertemplate='%{x}: %{y:.4f}<extra></extra>'
         ), row=1, col=2)
         
-        # Add p-value annotations
+        # Add coefficient value and p-value annotations (stacked vertically)
         for i, method in enumerate(methods):
+            coef = coefficients[i]
             p_val = correlations[method].p_value
-            p_text = f'p={p_val:.2e}' if p_val < 0.001 else f'p={p_val:.4f}'
+            p_text = f'p={p_val:.2e}' if p_val < 0.001 else f'p={p_val:.3f}'
+            
+            # Coefficient value - above the bar
             fig.add_annotation(
                 x=method.capitalize(),
-                y=coefficients[i] + 0.08 * np.sign(coefficients[i]),
+                y=coef + 0.15 * np.sign(coef) if coef != 0 else 0.15,
+                text=f'<b>{coef:.4f}</b>',
+                showarrow=False,
+                font=dict(size=14, color=self.text_color),
+                xref='x2', yref='y2'
+            )
+            
+            # P-value - below the coefficient value
+            fig.add_annotation(
+                x=method.capitalize(),
+                y=coef + 0.06 * np.sign(coef) if coef != 0 else 0.06,
                 text=p_text,
                 showarrow=False,
-                font=dict(size=10, color=self.text_color),
-                row=1, col=2
+                font=dict(size=10, color='#888888'),
+                xref='x2', yref='y2'
             )
         
         fig.update_yaxes(range=[-1.1, 1.1], row=1, col=2)

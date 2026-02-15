@@ -179,12 +179,12 @@ def correlation_experiment(gen, tests, plots):
     st.markdown("""
     <div class="interpretation-box">
         <strong>Experiment:</strong> Compare how Pearson, Spearman, and Kendall correlations 
-        respond to outliers. We generate data on <code>y = x + noise</code> with a fraction 
-        of outliers on <code>y = -x</code>.
+        respond to outliers. We generate data on <code>y = x + noise</code> with outliers 
+        that deviate based on the strength parameter.
     </div>
     """, unsafe_allow_html=True)
     
-    # Parameters
+    # Parameters - row 1
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
@@ -196,6 +196,16 @@ def correlation_experiment(gen, tests, plots):
     with col4:
         main_slope = st.slider("Main Slope", -2.0, 2.0, 1.0, 0.1)
     
+    # Parameters - row 2
+    outlier_strength = st.slider(
+        "Outlier Strength", 
+        min_value=1, 
+        max_value=100, 
+        value=50, 
+        step=1,
+        help="1 = outliers close to main line, 50 = perpendicular (y=-x), 100 = extreme outliers"
+    )
+    
     # Generate data
     data = gen.linear_with_outliers(
         n=n_points,
@@ -203,8 +213,7 @@ def correlation_experiment(gen, tests, plots):
         intercept=0,
         noise_std=noise_std,
         outlier_fraction=outlier_pct / 100,
-        outlier_slope=-main_slope,
-        outlier_intercept=0
+        outlier_strength=outlier_strength
     )
     
     # Compute correlations
@@ -292,7 +301,8 @@ def correlation_experiment(gen, tests, plots):
             st.markdown(f"""
             **Parameters:**
             - Main line: y = {main_slope}x + noise
-            - Outlier line: y = {-main_slope}x + noise
+            - Outlier slope: {data.params['outlier_slope']:.2f}
+            - Outlier strength: {outlier_strength}
             - Noise σ: {noise_std}
             """)
 

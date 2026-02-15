@@ -5,6 +5,10 @@ Example: Exploring Different Probability Distributions
 This script demonstrates how to generate and visualize various distributions.
 """
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from statlab import DistributionGenerator, StatisticalTests, InteractivePlots
 import numpy as np
 

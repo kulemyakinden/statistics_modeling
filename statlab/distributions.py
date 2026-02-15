@@ -169,13 +169,12 @@ class DistributionGenerator:
         intercept: float = 0.0,
         noise_std: float = 0.5,
         outlier_fraction: float = 0.05,
-        outlier_slope: float = -1.0,
-        outlier_intercept: float = 0.0,
+        outlier_strength: float = 50.0,
         outlier_noise_std: Optional[float] = None,
         x_range: Tuple[float, float] = (-5, 5)
     ) -> GeneratedData:
         """
-        Generate linear data with a fraction of outliers on a different line.
+        Generate linear data with a fraction of outliers.
         
         This is perfect for comparing robust vs non-robust correlation methods.
         
@@ -191,10 +190,11 @@ class DistributionGenerator:
             Standard deviation of noise for main data
         outlier_fraction : float
             Fraction of points that are outliers (0 to 1)
-        outlier_slope : float
-            Slope for outlier points
-        outlier_intercept : float
-            Y-intercept for outlier points
+        outlier_strength : float
+            Strength of outliers from 1 to 100. Controls how far outliers deviate:
+            - 1: Outliers are close to main distribution (slope slightly different)
+            - 50: Outliers on perpendicular line (y = -x)
+            - 100: Outliers are extreme (far from main distribution)
         outlier_noise_std : float, optional
             Noise for outliers (defaults to same as main noise)
         x_range : tuple
@@ -207,6 +207,25 @@ class DistributionGenerator:
         """
         if outlier_noise_std is None:
             outlier_noise_std = noise_std
+        
+        # Clamp outlier_strength to valid range
+        outlier_strength = max(1, min(100, outlier_strength))
+        
+        # Calculate outlier slope based on strength
+        # strength 1 -> slope close to main slope
+        # strength 50 -> slope = -main_slope (perpendicular-ish)
+        # strength 100 -> slope = -2 * main_slope + additional vertical offset
+        t = (outlier_strength - 1) / 99  # normalize to 0-1
+        
+        if t <= 0.5:
+            # From main slope to negative slope
+            outlier_slope = slope * (1 - 4 * t)  # goes from slope to -slope
+        else:
+            # From negative slope to more extreme
+            outlier_slope = -slope * (1 + 2 * (t - 0.5))
+        
+        # Add vertical offset for higher strengths
+        outlier_intercept = intercept + t * 3 * noise_std * np.sign(slope) if slope != 0 else t * 3 * noise_std
             
         n_outliers = int(n * outlier_fraction)
         n_normal = n - n_outliers
@@ -216,8 +235,9 @@ class DistributionGenerator:
         
         # Create outlier mask
         outlier_mask = np.zeros(n, dtype=bool)
-        outlier_indices = self.rng.choice(n, n_outliers, replace=False)
-        outlier_mask[outlier_indices] = True
+        if n_outliers > 0:
+            outlier_indices = self.rng.choice(n, n_outliers, replace=False)
+            outlier_mask[outlier_indices] = True
         
         # Generate y values
         y = np.zeros(n)
@@ -236,13 +256,14 @@ class DistributionGenerator:
             outlier_mask=outlier_mask,
             description=(
                 f"Linear with outliers: {100*(1-outlier_fraction):.0f}% on y={slope}x+{intercept}, "
-                f"{100*outlier_fraction:.0f}% on y={outlier_slope}x+{outlier_intercept}"
+                f"{100*outlier_fraction:.0f}% outliers (strength={outlier_strength:.0f})"
             ),
             params={
                 "slope": slope,
                 "intercept": intercept,
                 "noise_std": noise_std,
                 "outlier_fraction": outlier_fraction,
+                "outlier_strength": outlier_strength,
                 "outlier_slope": outlier_slope,
                 "outlier_intercept": outlier_intercept,
                 "n_outliers": n_outliers
